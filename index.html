@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CASH COUNT - Retro Arcade</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+  
+  :root {
+    /* LIGHT MODE */
+    --bg-color: #f5f5dc;
+    --text-color: #333;
+    --card-bg: #fff8e7;
+    --accent-gold: #ffd700;
+    --accent-green: #00c853;
+    --accent-red: #ff1744;
+    --accent-orange: #ff6d00;
+    --border-color: #4a4a4a;
+    --input-bg: #ffffff;
+    --shadow: rgba(0,0,0,0.2);
+  }
+
+  [data-theme="dark"] {
+    --bg-color: #0a0a1a;
+    --text-color: #00ff41;
+    --card-bg: #111122;
+    --accent-gold: #ffff00;
+    --accent-green: #00ff41;
+    --accent-red: #ff0000;
+    --accent-orange: #ff8800;
+    --border-color: #00ff41;
+    --input-bg: #111;
+    --shadow: rgba(0,255,65,0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: 'Press Start 2P', monospace;
+    background: var(--bg-color);
+    color: var(--text-color);
+    min-height: 100vh;
+    padding: 12px;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  .header-bar {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .theme-toggle {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    background: var(--input-bg);
+    color: var(--text-color);
+    border: 2px solid var(--border-color);
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    touch-action: manipulation;
+  }
+  .theme-toggle:hover { 
+    box-shadow: 0 0 8px var(--shadow); 
+    transform: scale(1.05);
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 16px;
+    margin-bottom: 4px;
+    color: var(--accent-gold);
+    text-shadow: 0 0 10px var(--accent-gold), 0 0 20px var(--accent-orange);
+    letter-spacing: 2px;
+    line-height: 1.4;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 8px;
+    color: var(--text-color);
+    opacity: 0.7;
+    margin-bottom: 16px;
+    letter-spacing: 1px;
+  }
+
+  .running-total {
+    width: 100%;
+    max-width: 400px;
+    padding: 12px;
+    border: 3px solid var(--accent-gold);
+    background: var(--card-bg);
+    text-align: center;
+    margin-bottom: 16px;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px var(--shadow);
+  }
+
+  .running-total-label {
+    font-size: 9px;
+    color: var(--accent-gold);
+    margin-bottom: 6px;
+  }
+
+  .running-total-value {
+    font-size: 26px;
+    color: var(--accent-green);
+    text-shadow: 0 0 15px var(--accent-green);
+  }
+
+  .screen {
+    width: 100%;
+    max-width: 400px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .screen.active {
+    display: flex;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-tag {
+    font-size: 10px;
+    color: var(--accent-orange);
+    text-shadow: 0 0 6px var(--accent-orange);
+    letter-spacing: 2px;
+    padding: 6px 12px;
+    border: 1px dashed var(--accent-orange);
+    border-radius: 4px;
+  }
+
+  .denom-title {
+    font-size: 18px;
+    color: var(--accent-green);
+    text-shadow: 0 0 15px var(--accent-green);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  .big-input {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 36px;
+    background: var(--input-bg);
+    color: var(--text-color);
+    border: 4px solid var(--border-color);
+    padding: 16px;
+    width: 140px;
+    text-align: center;
+    outline: none;
+    border-radius: 8px;
+    -moz-appearance: textfield;
+    box-shadow: 0 0 20px var(--shadow);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .big-input::-webkit-inner-spin-button,
+  .big-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  
+  .big-input:focus { 
+    border-color: var(--accent-green); 
+    box-shadow: 0 0 30px var(--shadow);
+  }
+
+  .subtotal-display {
+    font-size: 11px;
+    color: var(--text-color);
+    text-align: center;
+    min-height: 20px;
+  }
+
+  .subtotal-display span { 
+    color: var(--accent-green);
+    text-shadow: 0 0 8px var(--accent-green);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .nav-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    background: var(--input-bg);
+    color: var(--text-color);
+    border: 3px solid var(--border-color);
+    padding: 12px 16px;
+    cursor: pointer;
+    border-radius: 6px;
+    touch-action: manipulation;
+    transition: all 0.2s;
+    box-shadow: 0 4px 0 var(--shadow);
+  }
+
+  .nav-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 var(--shadow);
+  }
+
+  .nav-btn:hover { 
+    border-color: var(--accent-green); 
+    box-shadow: 0 4px 15px var(--shadow);
+  }
+
+  .nav-btn.back-btn { color: var(--accent-orange); border-color: var(--accent-orange); }
+  .nav-btn.next-btn { color: var(--accent-green); border-color: var(--accent-green); }
+  .nav-btn.total-btn { 
+    background: var(--accent-gold);
+    color: #000;
+    border-color: var(--accent-gold);
+    font-size: 13px;
+    padding: 14px 20px;
+  }
+
+  .mode-indicator {
+    font-size: 8px;
+    color: var(--text-color);
+    opacity: 0.5;
+    margin-top: 4px;
+  }
+
+  .scanline {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.1) 2px,
+      rgba(0,0,0,0.1) 4px
+    );
+    z-index: 999;
+    opacity: 0.3;
+  }
+
+  [data-theme="light"] .scanline {
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(255,255,255,0.1) 2px,
+      rgba(255,255,255,0.1) 4px
+    );
+  }
+
+  .rocket-container {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 200;
+  }
+
+  .rocket {
+    position: absolute;
+    font-size: 24px;
+    animation: arc-flight linear forwards;
+  }
+
+  @keyframes arc-flight {
+    0% { 
+      transform: translate(0, 0) rotate(-45deg);
+      opacity: 1;
+    }
+    100% { 
+      transform: translate(100vw, 100vh) rotate(-45deg);
+      opacity: 0;
+    }
+  }
+
+  .winner-screen {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(circle, var(--accent-green) 0%, darken(var(--accent-green), 30%) 100%);
+    z-index: 250;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+  }
+  .winner-screen.active { display: flex; }
+  [data-theme="light"] .winner-screen { background: radial-gradient(circle, #00c853 0%, #008f3a 100%); }
+
+  .winner-title {
+    font-size: 32px;
+    color: var(--accent-gold);
+    text-shadow: 0 0 30px var(--accent-gold);
+    margin-bottom: 20px;
+    animation: winner-pulse 0.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes winner-pulse {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.1); }
+  }
+
+  .loser-screen {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(circle, var(--accent-red) 0%, darken(var(--accent-red), 40%) 100%);
+    z-index: 250;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+  }
+  .loser-screen.active { display: flex; }
+  [data-theme="light"] .loser-screen { background: radial-gradient(circle, #ff1744 0%, #cc002b 100%); }
+
+  .loser-face {
+    font-size: 70px;
+    margin-bottom: 16px;
+    animation: loser-tongue 0.6s ease-in-out infinite alternate;
+  }
+
+  @keyframes loser-tongue {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.15) rotate(10deg); }
+  }
+
+  .loser-title {
+    font-size: 32px;
+    color: var(--accent-gold);
+    text-shadow: 0 0 30px var(--accent-gold);
+    margin-bottom: 10px;
+  }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.9);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+  }
+  .modal-overlay.active { display: flex; }
+
+  .modal-box {
+    background: var(--card-bg);
+    border: 4px solid var(--accent-red);
+    padding: 24px;
+    text-align: center;
+    max-width: 340px;
+    border-radius: 8px;
+    width: 90%;
+    box-shadow: 0 0 40px var(--shadow);
+  }
+
+  .modal-box p {
+    font-size: 10px;
+    line-height: 1.6;
+    color: var(--text-color);
+    margin-bottom: 20px;
+  }
+
+  .modal-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  .modal-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    padding: 12px 16px;
+    cursor: pointer;
+    border-radius: 4px;
+    border: 3px solid;
+    min-width: 100px;
+  }
+
+  .modal-btn.yes { background: var(--accent-red); color: #fff; border-color: #fff; }
+  .modal-btn.no { background: var(--accent-green); color: #fff; border-color: #fff; }
+
+  .restart-btn {
+    margin-top: 24px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    padding: 14px 28px;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  .winner-restart { background: var(--accent-gold); color: #000; border: 3px solid var(--accent-gold); }
+  .loser-restart { background: var(--accent-red); color: #fff; border: 3px solid var(--accent-red); }
+
+  .clear-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    background: var(--input-bg);
+    color: var(--accent-red);
+    border: 3px solid var(--accent-red);
+    padding: 12px 24px;
+    cursor: pointer;
+    border-radius: 6px;
+    width: 100%;
+    max-width: 400px;
+  }
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<div class="header-bar">
+  <span class="step-counter" id="stepCounter">STEP 1/12</span>
+  <button class="theme-toggle" onclick="toggleTheme()">☀ LIGHT / 🌙 DARK</button>
+</div>
+
+<h1>&#x1F4B0; JACKPOT COUNTER &#x1F4B0;</h1>
+<p class="subtitle">TARGET: $100.00 | ENTER QUANTITY → PRESS TOTAL WHEN DONE</p>
+
+<div class="running-total">
+  <div class="running-total-label">&#x2605; RUNNING TOTAL &#x2605;</div>
+  <div class="running-total-value" id="grandTotal">$0.00</div>
+</div>
+
+<!-- Individual Coins -->
+<div class="screen active" id="screen_nickels">
+  <div class="section-tag">&#x1F4B0; INDIVIDUAL COINS</div>
+  <div class="denom-title">NICKELS<br><span class="denom-subtitle">$0.05 each</span></div>
+  <input type="number" class="big-input" id="input_nickels" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_nickels">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_nickels" disabled>BACK</button>
+    <button class="nav-btn next-btn" id="next_nickels">NEXT →</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<div class="screen" id="screen_dimes">
+  <div class="section-tag">&#x1F4B0; INDIVIDUAL COINS</div>
+  <div class="denom-title">DIMES<br><span class="denom-subtitle">$0.10 each</span></div>
+  <input type="number" class="big-input" id="input_dimes" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_dimes">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_dimes">BACK</button>
+    <button class="nav-btn next-btn" id="next_dimes">NEXT →</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<div class="screen" id="screen_quarters">
+  <div class="section-tag">&#x1F4B0; INDIVIDUAL COINS</div>
+  <div class="denom-title">QUARTERS<br><span class="denom-subtitle">$0.25 each</span></div>
+  <input type="number" class="big-input" id="input_quarters" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_quarters">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_quarters">BACK</button>
+    <button class="nav-btn next-btn" id="next_quarters">NEXT →</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<!-- Coin Rolls -->
+<div class="screen" id="screen_rollNickels">
+  <div class="section-tag">&#x1F5C3; COIN ROLLS</div>
+  <div class="denom-title">ROLL OF NICKELS<br><span class="denom-subtitle">$2.00 per roll</span></div>
+  <input type="number" class="big-input" id="input_rollNickels" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_rollNickels">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_rollNickels">BACK</button>
+    <button class="nav-btn next-btn" id="next_rollNickels">NEXT →</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<div class="screen" id="screen_rollDimes">
+  <div class="section-tag">&#x1F5C3; COIN ROLLS</div>
+  <div class="denom-title">ROLL OF DIMES<br><span class="denom-subtitle">$5.00 per roll</span></div>
+  <input type="number" class="big-input" id="input_rollDimes" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_rollDimes">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_rollDimes">BACK</button>
+    <button class="nav-btn next-btn" id="next_rollDimes">NEXT →</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<div class="screen" id="screen_rollQuarters">
+  <div class="section-tag">&#x1F5C3; COIN ROLLS</div>
+  <div class="denom-title">ROLL OF QUARTERS<br><span class="denom-subtitle">$10.00 per roll</span></div>
+  <input type="number" class="big-input" id="input_rollQuarters" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_rollQuarters">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_rollQuarters">BACK</button>
+    <button class="nav-btn next-btn" id="next_rollQuarters">NEXT →</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<!-- Bills -->
+<div class="screen" id="screen_ones">
+  <div class="section-tag">&#x1F4B5; BILLS</div>
+  <div class="denom-title">$1 BILLS<br><span class="denom-subtitle">$1.00 each</span></div>
+  <input type="number" class="big-input" id="input_ones" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_ones">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_ones">BACK</button>
+    <button class="nav-btn next-btn" id="next_ones">NEXT →</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<div class="screen" id="screen_fives">
+  <div class="section-tag">&#x1F4B5; BILLS</div>
+  <div class="denom-title">$5 BILLS<br><span class="denom-subtitle">$5.00 each</span></div>
+  <input type="number" class="big-input" id="input_fives" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_fives">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_fives">BACK</button>
+    <button class="nav-btn next-btn" id="next_fives">NEXT →</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<div class="screen" id="screen_tens">
+  <div class="section-tag">&#x1F4B5; BILLS</div>
+  <div class="denom-title">$10 BILLS<br><span class="denom-subtitle">$10.00 each</span></div>
+  <input type="number" class="big-input" id="input_tens" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_tens">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_tens">BACK</button>
+    <button class="nav-btn next-btn" id="next_tens">NEXT →</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<div class="screen" id="screen_twenties">
+  <div class="section-tag">&#x1F4B5; BILLS</div>
+  <div class="denom-title">$20 BILLS<br><span class="denom-subtitle">$20.00 each</span></div>
+  <input type="number" class="big-input" id="input_twenties" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_twenties">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_twenties">BACK</button>
+    <button class="nav-btn next-btn" id="next_twenties">NEXT →</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<div class="screen" id="screen_fifties">
+  <div class="section-tag">&#x1F4B5; BILLS</div>
+  <div class="denom-title">$50 BILLS<br><span class="denom-subtitle">$50.00 each</span></div>
+  <input type="number" class="big-input" id="input_fifties" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_fifties">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_fifties">BACK</button>
+    <button class="nav-btn next-btn" id="next_fifties">NEXT →</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<div class="screen" id="screen_hundreds">
+  <div class="section-tag">&#x1F4B5; BILLS</div>
+  <div class="denom-title">$100 BILLS<br><span class="denom-subtitle">$100.00 each</span></div>
+  <input type="number" class="big-input" id="input_hundreds" min="0" placeholder="0">
+  <div class="subtotal-display" id="val_hundreds">Subtotal: $0.00</div>
+  <div class="btn-row">
+    <button class="nav-btn back-btn" id="back_hundreds">BACK</button>
+    <button class="nav-btn total-btn" onclick="finishCounting()">TOTAL &#x2705;</button>
+  </div>
+</div>
+
+<button class="clear-btn" onclick="showClearModal()">&#x239A; CLEAR ALL</button>
+
+<div class="modal-overlay" id="clearModal">
+  <div class="modal-box">
+    <p>ARE YOU SURE YOU WANT TO CLEAR ALL ENTRIES? THIS CANNOT BE UNDO!</p>
+    <div class="modal-btns">
+      <button class="modal-btn yes" onclick="confirmClear()">YES</button>
+      <button class="modal-btn no" onclick="cancelClear()">NO</button>
+    </div>
+  </div>
+</div>
+
+<div class="winner-screen" id="winnerScreen">
+  <div class="rocket-container" id="rocketContainer"></div>
+  <div class="winner-title">&#x2605; JACKPOT! &#x2605;</div>
+  <div class="winner-message" style="color:white;font-size:14px;margin-bottom:20px;">EXACTLY $100.00!<br>You hit the jackpot!</div>
+  <button class="restart-btn winner-restart" onclick="closeWinnerScreen()">NEW COUNT</button>
+</div>
+
+<div class="loser-screen" id="loserScreen">
+  <div class="loser-face">&#x1F61B;</div>
+  <div class="loser-title">&#x2716; NOPE &#x2716;</div>
+  <div class="loser-message" id="loserMessage" style="color:white;font-size:12px;text-align:center;"></div>
+  <button class="restart-btn loser-restart" onclick="closeLoserScreen()">TRY AGAIN</button>
+</div>
+
+<script>
+const denominations = [
+  { id: 'nickels', screen: 'screen_nickels' },
+  { id: 'dimes', screen: 'screen_dimes' },
+  { id: 'quarters', screen: 'screen_quarters' },
+  { id: 'rollNickels', screen: 'screen_rollNickels' },
+  { id: 'rollDimes', screen: 'screen_rollDimes' },
+  { id: 'rollQuarters', screen: 'screen_rollQuarters' },
+  { id: 'ones', screen: 'screen_ones' },
+  { id: 'fives', screen: 'screen_fives' },
+  { id: 'tens', screen: 'screen_tens' },
+  { id: 'twenties', screen: 'screen_twenties' },
+  { id: 'fifties', screen: 'screen_fifties' },
+  { id: 'hundreds', screen: 'screen_hundreds' }
+];
+
+const values = {
+  nickels: 0.05, dimes: 0.10, quarters: 0.25,
+  rollNickels: 2.00, rollDimes: 5.00, rollQuarters: 10.00,
+  ones: 1, fives: 5, tens: 10, twenties: 20, fifties: 50, hundreds: 100
+};
+
+var currentIndex = 0;
+var currentTheme = localStorage.getItem('cashCount_theme') || 'dark';
+
+function getStorageKey(id) { return 'cashCount_' + id; }
+function saveValue(id, val) { localStorage.setItem(getStorageKey(id), val); }
+function loadValue(id) { return localStorage.getItem(getStorageKey(id)) || ''; }
+
+// Initialize theme
+document.documentElement.setAttribute('data-theme', currentTheme);
+
+// Theme toggle
+function toggleTheme() {
+  if (currentTheme === 'dark') {
+    currentTheme = 'light';
+  } else {
+    currentTheme = 'dark';
+  }
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  localStorage.setItem('cashCount_theme', currentTheme);
+}
+
+function updateAll() {
+  var total = 0;
+  denominations.forEach(function(d, i) {
+    var input = document.getElementById('input_' + d.id);
+    var qty = parseInt(input.value) || 0;
+    var subtotal = qty * values[d.id];
+    total += subtotal;
+    document.getElementById('val_' + d.id).innerHTML = 'Subtotal: <span>$' + subtotal.toFixed(2) + '</span>';
+  });
+  document.getElementById('grandTotal').textContent = '$' + total.toFixed(2);
+}
+
+function showScreen(idx) {
+  denominations.forEach(function(d, i) {
+    var screen = document.getElementById(d.screen);
+    var input = document.getElementById('input_' + d.id);
+    
+    if (i === idx) {
+      screen.classList.add('active');
+      input.focus();
+      
+      // Disable Back on first screen
+      document.getElementById('back_' + d.id).disabled = (i === 0);
+      
+      // Hide Next on last screen
+      var nextBtn = document.getElementById('next_' + d.id);
+      if (nextBtn) {
+        nextBtn.style.display = (i === denominations.length - 1) ? 'none' : 'inline-block';
+      }
+      
+      document.getElementById('stepCounter').textContent = 'STEP ' + (i + 1) + '/' + denominations.length;
+    } else {
+      screen.classList.remove('active');
+    }
+  });
+}
+
+// Event listeners for inputs
+denominations.forEach(function(d, i) {
+  var input = document.getElementById('input_' + d.id);
+  var nextBtn = document.getElementById('next_' + d.id);
+  var backBtn = document.getElementById('back_' + d.id);
+  
+  input.addEventListener('input', function() {
+    saveValue(d.id, input.value);
+    updateAll();
+  });
+  
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (i < denominations.length - 1) {
+        currentIndex++;
+        showScreen(currentIndex);
+      } else {
+        input.blur();
+      }
+    }
+  });
+  
+  input.addEventListener('focus', function() {
+    currentIndex = i;
+    showScreen(i);
+    localStorage.setItem('cashCount_currentIndex', i);
+  });
+  
+  if (nextBtn) {
+    nextBtn.addEventListener('click', function() {
+      if (i < denominations.length - 1) {
+        currentIndex++;
+        showScreen(currentIndex);
+      }
+    });
+  }
+  
+  backBtn.addEventListener('click', function() {
+    if (i > 0) {
+      currentIndex--;
+      showScreen(currentIndex);
+    }
+  });
+});
+
+function getCurrentTotal() {
+  var total = 0;
+  denominations.forEach(function(d) {
+    var input = document.getElementById('input_' + d.id);
+    var qty = parseInt(input.value) || 0;
+    total += qty * values[d.id];
+  });
+  return total;
+}
+
+function finishCounting() {
+  var total = getCurrentTotal();
+  
+  if (total === 0) {
+    alert('ENTER SOME MONEY FIRST!');
+    return;
+  }
+  
+  if (total === 100) {
+    showWinner();
+  } else {
+    showLoser(total);
+  }
+}
+
+function showWinner() {
+  document.getElementById('winnerScreen').classList.add('active');
+  launchRockets();
+}
+
+function closeWinnerScreen() {
+  document.getElementById('winnerScreen').classList.remove('active');
+  document.getElementById('rocketContainer').innerHTML = '';
+}
+
+function showLoser(total) {
+  var diff = Math.abs(total - 100).toFixed(2);
+  var direction = total > 100 ? 'OVER' : 'UNDER';
+  document.getElementById('loserMessage').textContent = 'You were ' + direction + ' by $' + diff;
+  document.getElementById('loserScreen').classList.add('active');
+}
+
+function closeLoserScreen() {
+  document.getElementById('loserScreen').classList.remove('active');
+}
+
+// Rocket Animation
+function launchRockets() {
+  var container = document.getElementById('rocketContainer');
+  container.innerHTML = '';
+  
+  for (var i = 0; i < 30; i++) {
+    setTimeout(function(index) {
+      var rocket = document.createElement('div');
+      rocket.className = 'rocket';
+      rocket.textContent = '\u{1F680}';
+      rocket.style.left = Math.random() * 100 + '%';
+      rocket.style.top = Math.random() * 50 + '%';
+      rocket.style.animationDuration = (2 + Math.random() * 3) + 's';
+      container.appendChild(rocket);
+      
+      setTimeout(function() { rocket.remove(); }, 5000);
+    }, i * 100);
+  }
+}
+
+// Clear modal
+function showClearModal() {
+  document.getElementById('clearModal').classList.add('active');
+}
+
+function confirmClear() {
+  denominations.forEach(function(d) {
+    localStorage.removeItem(getStorageKey(d.id));
+    var input = document.getElementById('input_' + d.id);
+    if (input) input.value = '';
+  });
+  localStorage.removeItem('cashCount_currentIndex');
+  currentIndex = 0;
+  updateAll();
+  showScreen(0);
+  document.getElementById('clearModal').classList.remove('active');
+}
+
+function cancelClear() {
+  document.getElementById('clearModal').classList.remove('active');
+}
+
+// Init
+updateAll();
+var savedIdx = localStorage.getItem('cashCount_currentIndex');
+if (savedIdx !== null) currentIndex = parseInt(savedIdx);
+showScreen(currentIndex);
+</script>
+</body>
+</html>
